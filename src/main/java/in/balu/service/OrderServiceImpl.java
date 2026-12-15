@@ -6,6 +6,7 @@ import in.balu.feignClients.ProductFeignClient;
 import in.balu.feignClients.UserFeignClient;
 import in.balu.models.Order;
 import in.balu.models.OrderItem;
+import in.balu.producer.AuditAsyncPublisher;
 import in.balu.repository.OrderRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -29,6 +30,8 @@ public class OrderServiceImpl implements  OrderService {
     private ProductFeignClient productFeignClient;
 
     private CartFeignClient cartFeignClient;
+
+    private AuditAsyncPublisher auditAsyncPublisher;
 
 
     @Override
@@ -54,7 +57,17 @@ public class OrderServiceImpl implements  OrderService {
 
         Order dbOrder = orderRepository.save(order);
 
-        cartFeignClient.clearUserCart(request.getUserId());
+//        cartFeignClient.clearUserCart(request.getUserId());
+
+
+        AuditLog auditLog = new AuditLog();
+        auditLog.setEventName("order-created");
+        auditLog.setServiceName("order-service");
+        auditLog.setUserId(request.getUserId());
+
+        auditAsyncPublisher.publishEvent(auditLog);
+
+
 
         return mapToOrder(dbOrder, userDTO);
     }
